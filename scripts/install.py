@@ -11,14 +11,19 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.0.0'
+VERSION = '1.1.1'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
        'search_code', 'trace_path', 'get_code_snippet', 'get_file_outline',
        'get_graph_schema', 'get_architecture', 'query_graph', 'detect_changes', 'compare_graphs')
 FILES = {'.claude/agents/investigator.md': 'investigator.md',
          '.claude/rules/investigator-delegation.md': 'delegation.md',
-         '.claude/skills/investigate-codebase/SKILL.md': 'runtime-skill.md'}
+         '.claude/skills/investigate-codebase/SKILL.md': 'runtime-skill.md',
+         '.claude/skills/investigate/SKILL.md': 'runtime-skill.md',
+         '.claude/investigator/corpus.py': 'corpus.py'}
+V110_FILES = frozenset(FILES) - {'.claude/investigator/corpus.py'}
+PREVIOUS_FILES = V110_FILES - {'.claude/skills/investigate/SKILL.md'}
+VERSION_FILES = {'1.0.0': PREVIOUS_FILES, '1.1.0': V110_FILES, VERSION: frozenset(FILES)}
 STATE = '.claude/investigator-install.json'
 LEGACY = ('.claude/agents/explore.md', '.claude/rules/explore-delegation.md',
           '.claude/skills/explore-codebase/SKILL.md')
@@ -72,8 +77,8 @@ def state(root):
     obj = json.loads(raw, object_pairs_hook=unique)
     if (not isinstance(obj, dict) or set(obj) != {'schema', 'version', 'config', 'files'}
             or type(obj['schema']) is not int or obj['schema'] != 1
-            or obj['version'] != VERSION or not isinstance(obj['files'], dict)
-            or set(obj['files']) != set(FILES)
+            or not isinstance(obj['version'], str) or obj['version'] not in VERSION_FILES or not isinstance(obj['files'], dict)
+            or set(obj['files']) != VERSION_FILES[obj['version']]
             or any(not isinstance(v, str) or not re.fullmatch('[0-9a-f]{64}', v)
                    for v in obj['files'].values())):
         raise ValueError('Invalid or unsupported ownership manifest; reconcile manually')
@@ -81,6 +86,8 @@ def state(root):
     if not isinstance(config, dict) or set(config) != {'server', 'turns', 'tools'}:
         raise ValueError('Invalid manifest config')
     validate(config)
+    if obj['version'] == VERSION and obj['files'] != {p: digest(v) for p, v in render(config).items()}:
+        raise ValueError('Manifest does not match current release configuration')
     return raw, obj
 
 
@@ -107,6 +114,8 @@ def render(config):
         if template == 'investigator.md':
             content = (content.replace('@MODEL@', MODEL).replace('@TURNS@', str(config['turns']))
                        .replace('@TOOLS@', ', '.join(['Read', 'Grep', 'Glob'] + names(config))))
+        if template == 'runtime-skill.md':
+            content = content.replace('@SKILL_NAME@', Path(rel).parent.name)
         result[rel] = content.encode('utf-8')
     return result
 
@@ -142,21 +151,31 @@ def conflicts(root):
                         r'^[ \t]*["\']?name["\']?\s*:\s*["\']?investigator["\']?\s*(?:#.*)?$',
                         front[1], re.I | re.M)):
                     raise ValueError(f'Competing Investigator definition: {rel}')
-    command = '.claude/commands/investigate-codebase.md'
-    if read(root, command) is not None:
-        raise ValueError(f'Competing manual command: {command}')
+    for name in ('investigate-codebase', 'investigate'):
+        command = f'.claude/commands/{name}.md'
+        if read(root, command) is not None:
+            raise ValueError(f'Competing manual command: {command}')
 
 
 def plan(root, action, config, raw, owned):
+    if action == 'uninstall':
+        if not owned:
+            if any(read(root, p) is not None for p in FILES):
+                raise ValueError('Unowned destination file exists; refusing removal')
+            return []
+        before = {p: read(root, p) for p in owned['files']}
+        if any(data is not None and digest(data) != owned['files'][p] for p, data in before.items()):
+            raise ValueError('Modified managed file; reconcile manually')
+        return [(p, data, None) for p, data in before.items()] + [(STATE, raw, None)]
     before = {p: read(root, p) for p in FILES}
     if owned:
         for p, data in before.items():
-            if data is not None and digest(data) != owned['files'][p]:
+            if p not in owned['files'] and data is not None:
+                raise ValueError(f'Unowned destination file: {p}; refusing overwrite')
+            if p in owned['files'] and data is not None and digest(data) != owned['files'][p]:
                 raise ValueError(f'Modified managed file: {p}; reconcile manually')
     elif any(v is not None for v in before.values()):
         raise ValueError('Unowned destination file exists; refusing adoption or overwrite')
-    if action == 'uninstall':
-        return [(p, before[p], None) for p in FILES] + [(STATE, raw, None)]
     conflicts(root)
     desired = render(config)
     return [(p, before[p], desired[p]) for p in FILES] + [(STATE, raw, manifest(config, desired))]
@@ -199,7 +218,7 @@ def apply(root, changes):
                 raise ValueError(f'Concurrent change: {p}')
             put(root, p, new, modes[p])
             applied.append((p, old, new))
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, KeyboardInterrupt) as exc:
         failures = []
         for p, old, new in reversed(applied):
             try:
@@ -267,6 +286,9 @@ def main(argv=None):
         count = apply(root, changes)
         print(f'{args.action}: {count} file(s) changed. Settings and global files untouched. Restart harness session.')
         return 0
+    except KeyboardInterrupt:
+        print('ERROR: interrupted; inspect installation state', file=sys.stderr)
+        return 130
     except (OSError, ValueError, UnicodeError) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return 2

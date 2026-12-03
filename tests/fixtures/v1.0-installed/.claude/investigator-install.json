@@ -1,0 +1,17 @@
+{
+  "config": {
+    "server": "graph-local",
+    "tools": [
+      "search_graph",
+      "trace_path"
+    ],
+    "turns": 42
+  },
+  "files": {
+    ".claude/agents/investigator.md": "2979727d06867f4f5856f6e9ce5fea255922b99bd42d7d762fd656b932ccb422",
+    ".claude/rules/investigator-delegation.md": "a68c3d6e25887b08bb2468f60dafa5d910d5e28b77c5faab50a088bfb644e2af",
+    ".claude/skills/investigate-codebase/SKILL.md": "3c15a5004bba9400f385c170aa929e2a5ddce2b5a2fb747602231d2d51d87e15"
+  },
+  "schema": 1,
+  "version": "1.0.0"
+}

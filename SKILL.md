@@ -1,6 +1,6 @@
 ---
 name: investigator-installer
-description: Install, check, reconfigure or remove the project-local Haiku High Investigator sub-agent and delegation rule for Claude Code. Only on explicit user request.
+description: Install, check, reconfigure or remove the project-local Haiku High Investigator sub-agent and delegation rule and manual code/document investigation skills for Claude Code. Only on explicit user request.
 argument-hint: "[install|check|uninstall|permissions]"
 disable-model-invocation: true
 ---
@@ -14,4 +14,4 @@ Use the bundled `${CLAUDE_SKILL_DIR}/scripts/install.py` with Python 3.9+ and qu
 - Uninstall: run `uninstall --dry-run`, then `uninstall` only when explicitly requested. Never remove unrelated files.
 - Permissions: run `permissions` to print a JSON approval fragment, not to modify settings. Explain project-wide impact and let the user merge only after verifying the server identity and tools.
 
-Never overwrite unmanaged or modified files, change global configuration, modify existing agents, disable security controls, or automatically migrate v0.1.0. Report conflicts and runtime limitations. Restart Claude Code in the harness and follow [live validation](docs/runtime-validation.md). Do not claim runtime enforcement from static checks.
+Upgrade only recognised unchanged v1.0.0, v1.1.0 or v1.1.1 installations through the script. Never overwrite unmanaged or modified files, change global configuration, modify existing agents, disable security controls, or automatically migrate v0.1.0. Report conflicts and runtime limitations. Restart Claude Code in the harness and follow [live validation](docs/runtime-validation.md). Do not claim runtime enforcement from static checks.

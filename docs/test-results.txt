@@ -1,3 +1,18 @@
+test_baseline_detects_deleted_unread_and_new_files (test_corpus.CorpusTests.test_baseline_detects_deleted_unread_and_new_files) ... ok
+test_byte_bound_and_overlong_line_continuation (test_corpus.CorpusTests.test_byte_bound_and_overlong_line_continuation) ... ok
+test_empty_corpus_is_not_complete (test_corpus.CorpusTests.test_empty_corpus_is_not_complete) ... ok
+test_encoding_newlines_binary_and_file_bound (test_corpus.CorpusTests.test_encoding_newlines_binary_and_file_bound) ... ok
+test_fixture_plan_real_corpus (test_corpus.CorpusTests.test_fixture_plan_real_corpus) ... ok
+test_invalid_ledger_and_options (test_corpus.CorpusTests.test_invalid_ledger_and_options) ... ok
+test_inventory_cap_ignores_gitignore_and_respects_exclusion (test_corpus.CorpusTests.test_inventory_cap_ignores_gitignore_and_respects_exclusion) ... ok
+test_ledger_union_gaps_empty_and_hash (test_corpus.CorpusTests.test_ledger_union_gaps_empty_and_hash) ... ok
+test_plan_exact_boundaries_no_source_content (test_corpus.CorpusTests.test_plan_exact_boundaries_no_source_content) ... ok
+test_symlink_hardlink_and_special_file_rejected (test_corpus.CorpusTests.test_symlink_hardlink_and_special_file_rejected) ... ok
+test_current_manifest_hash_forgery_refused (test_corpus.InstallerRegressionTests.test_current_manifest_hash_forgery_refused) ... ok
+test_helper_owned_and_not_granted_to_agent (test_corpus.InstallerRegressionTests.test_helper_owned_and_not_granted_to_agent) ... ok
+test_interrupt_rolls_back (test_corpus.InstallerRegressionTests.test_interrupt_rolls_back) ... ok
+test_non_string_version_rejected_without_traceback (test_corpus.InstallerRegressionTests.test_non_string_version_rejected_without_traceback) ... ok
+test_upgrade_actual_v110_and_retains_config (test_corpus.InstallerRegressionTests.test_upgrade_actual_v110_and_retains_config) ... ok
 test_bad_args (test_install.InstallerTests.test_bad_args) ... ok
 test_competing_agent (test_install.InstallerTests.test_competing_agent) ... ok
 test_exact_default_tool_contract (test_install.InstallerTests.test_exact_default_tool_contract) ... ok
@@ -19,8 +34,21 @@ test_symlink_directory_and_file_refused (test_install.InstallerTests.test_symlin
 test_target_reject (test_install.InstallerTests.test_target_reject) ... ok
 test_uninstall_owned_only_and_preview (test_install.InstallerTests.test_uninstall_owned_only_and_preview) ... ok
 test_unowned_identical_or_modified_refused (test_install.InstallerTests.test_unowned_identical_or_modified_refused) ... ok
+test_all_golden_evidence_exact (test_kb.KnowledgeFixtureTests.test_all_golden_evidence_exact) ... ok
+test_document_example_exact (test_kb.KnowledgeFixtureTests.test_document_example_exact) ... ok
+test_inventory_cap_and_partition (test_kb.KnowledgeFixtureTests.test_inventory_cap_and_partition) ... ok
+test_large_text_and_late_evidence (test_kb.KnowledgeFixtureTests.test_large_text_and_late_evidence) ... ok
+test_oversized_line_and_ignored_path (test_kb.KnowledgeFixtureTests.test_oversized_line_and_ignored_path) ... ok
+test_generic_alias_tool_and_delegation_contract (test_kb.UpgradeTests.test_generic_alias_tool_and_delegation_contract) ... ok
+test_new_command_collision (test_kb.UpgradeTests.test_new_command_collision) ... ok
+test_old_uninstall_without_upgrade (test_kb.UpgradeTests.test_old_uninstall_without_upgrade) ... ok
+test_upgrade_real_v1_manifest_and_retains_config (test_kb.UpgradeTests.test_upgrade_real_v1_manifest_and_retains_config) ... ok
+test_upgrade_refuses_changed_old_file (test_kb.UpgradeTests.test_upgrade_refuses_changed_old_file) ... ok
+test_upgrade_refuses_unowned_new_skill (test_kb.UpgradeTests.test_upgrade_refuses_unowned_new_skill) ... ok
 
 ----------------------------------------------------------------------
-Ran 21 tests in 2.747s
+Ran 47 tests in 3.280s
 
 OK
+
+Additional release checks: YAML parse of installer and both native-only/default rendered agent and manual skill configurations passed. Exact model, effort and tool list verified statically. No live Claude Code or MCP tests executed. Mermaid diagram syntax reviewed, not visually rendered.
