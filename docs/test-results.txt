@@ -1,0 +1,26 @@
+test_bad_args (test_install.InstallerTests.test_bad_args) ... ok
+test_competing_agent (test_install.InstallerTests.test_competing_agent) ... ok
+test_exact_default_tool_contract (test_install.InstallerTests.test_exact_default_tool_contract) ... ok
+test_example_evidence_exact (test_install.InstallerTests.test_example_evidence_exact) ... ok
+test_hardlink_refused (test_install.InstallerTests.test_hardlink_refused) ... ok
+test_install_idempotent_preserves_files (test_install.InstallerTests.test_install_idempotent_preserves_files) ... ok
+test_invalid_manifest_refused (test_install.InstallerTests.test_invalid_manifest_refused) ... ok
+test_legacy_rule_and_command_conflicts (test_install.InstallerTests.test_legacy_rule_and_command_conflicts) ... ok
+test_manifest_injected_path_refused (test_install.InstallerTests.test_manifest_injected_path_refused) ... ok
+test_missing_managed_file_repaired (test_install.InstallerTests.test_missing_managed_file_repaired) ... ok
+test_modified_managed_file_refused (test_install.InstallerTests.test_modified_managed_file_refused) ... ok
+test_permissions_print_only (test_install.InstallerTests.test_permissions_print_only) ... ok
+test_preflight_detects_race (test_install.InstallerTests.test_preflight_detects_race) ... ok
+test_preview_and_missing_check (test_install.InstallerTests.test_preview_and_missing_check) ... ok
+test_reconfigure_and_persist (test_install.InstallerTests.test_reconfigure_and_persist) ... ok
+test_rollback_on_mid_apply_failure (test_install.InstallerTests.test_rollback_on_mid_apply_failure) ... ok
+test_rollback_reconfigure_preserves_original (test_install.InstallerTests.test_rollback_reconfigure_preserves_original) ... ok
+test_symlink_directory_and_file_refused (test_install.InstallerTests.test_symlink_directory_and_file_refused) ... ok
+test_target_reject (test_install.InstallerTests.test_target_reject) ... ok
+test_uninstall_owned_only_and_preview (test_install.InstallerTests.test_uninstall_owned_only_and_preview) ... ok
+test_unowned_identical_or_modified_refused (test_install.InstallerTests.test_unowned_identical_or_modified_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 2.747s
+
+OK
