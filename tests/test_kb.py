@@ -31,7 +31,7 @@ class UpgradeTests(unittest.TestCase):
         self.run_cli('install')
         self.run_cli('check')
         manifest = json.loads((self.root / I.STATE).read_text())
-        self.assertEqual('1.1.1', manifest['version'])
+        self.assertEqual(I.VERSION, manifest['version'])
         self.assertEqual({'server':'graph-local','turns':42,'tools':['search_graph','trace_path']}, manifest['config'])
         self.assertIn('name: investigate\n', (self.root / GENERIC).read_text())
         self.assertIn('name: investigate-codebase\n', (self.root / SKILL).read_text())

@@ -169,7 +169,7 @@ class InstallerRegressionTests(unittest.TestCase):
         self.run_cli('install')
         self.run_cli('check')
         state = json.loads((self.root/I.STATE).read_text())
-        self.assertEqual('1.1.1',state['version'])
+        self.assertEqual(I.VERSION,state['version'])
         self.assertEqual({'server':'graph-local','turns':37,'tools':['search_graph','trace_path']},state['config'])
         self.run_cli('uninstall')
         self.assertEqual({},self.snapshot())

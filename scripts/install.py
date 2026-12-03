@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 BASE = Path(__file__).resolve().parent.parent
-VERSION = '1.1.1'
+VERSION = '1.1.2'
 MODEL = 'claude-haiku-5-5'
 MCP = ('list_projects', 'index_status', 'check_index_coverage', 'search_graph',
        'search_code', 'trace_path', 'get_code_snippet', 'get_file_outline',
@@ -23,30 +23,63 @@ FILES = {'.claude/agents/investigator.md': 'investigator.md',
          '.claude/investigator/corpus.py': 'corpus.py'}
 V110_FILES = frozenset(FILES) - {'.claude/investigator/corpus.py'}
 PREVIOUS_FILES = V110_FILES - {'.claude/skills/investigate/SKILL.md'}
-VERSION_FILES = {'1.0.0': PREVIOUS_FILES, '1.1.0': V110_FILES, VERSION: frozenset(FILES)}
+VERSION_FILES = {'1.0.0': PREVIOUS_FILES, '1.1.0': V110_FILES, '1.1.1': frozenset(FILES), VERSION: frozenset(FILES)}
 STATE = '.claude/investigator-install.json'
 LEGACY = ('.claude/agents/explore.md', '.claude/rules/explore-delegation.md',
           '.claude/skills/explore-codebase/SKILL.md')
 
 
-def safe(root, relative):
-    """Check each existing component, refusing symlinks and special files."""
+# Only these two provider-neutral directory aliases are supported. All other
+# path components, including the alias targets, must be physical directories.
+ALIASES = {'.claude/agents': '.agents/agents', '.claude/skills': '.agents/skills'}
+PHYSICAL_LAYOUT = {p: p for p in ALIASES}
+
+
+def resolve_path(root, relative, directory=False):
+    """Resolve supported aliases without following arbitrary symbolic links."""
     path = root
     parts = Path(relative).parts
     if not parts or Path(relative).is_absolute() or '..' in parts:
         raise ValueError('Unsafe relative path')
     for i, part in enumerate(parts):
         path = path / part
+        is_dir = directory or i < len(parts) - 1
         try:
             st = path.lstat()
         except FileNotFoundError:
             continue
-        if i < len(parts) - 1:
-            if not stat.S_ISDIR(st.st_mode):
+        if is_dir:
+            if stat.S_ISLNK(st.st_mode):
+                target = ALIASES.get('/'.join(parts[:i + 1]))
+                if target is None:
+                    raise ValueError(f'Unsafe directory: {path}')
+                expected = root / target
+                # Reject traversal, chains, external targets and broken aliases.
+                # Accept the exact conventional relative link or absolute path.
+                if os.readlink(path) not in (os.path.relpath(expected, path.parent), str(expected)):
+                    raise ValueError(f'Unsupported directory alias: {path}; expected {expected}')
+                for component in (expected.parent, expected):
+                    try:
+                        target_stat = component.lstat()
+                    except FileNotFoundError as exc:
+                        raise ValueError(f'Broken directory alias: {path}') from exc
+                    if not stat.S_ISDIR(target_stat.st_mode):
+                        raise ValueError(f'Unsafe alias target: {component}')
+                path = expected
+            elif not stat.S_ISDIR(st.st_mode):
                 raise ValueError(f'Unsafe directory: {path}')
         elif not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
             raise ValueError(f'Unsafe file: {path}')
     return path
+
+
+def safe(root, relative):
+    return resolve_path(root, relative)
+
+
+def layout(root):
+    return {p: resolve_path(root, p, directory=True).relative_to(root).as_posix()
+            for p in ALIASES}
 
 
 def read(root, rel):
@@ -75,13 +108,20 @@ def state(root):
     if raw is None:
         return None, None
     obj = json.loads(raw, object_pairs_hook=unique)
-    if (not isinstance(obj, dict) or set(obj) != {'schema', 'version', 'config', 'files'}
-            or type(obj['schema']) is not int or obj['schema'] != 1
+    if (not isinstance(obj, dict) or type(obj.get('schema')) is not int
+            or obj['schema'] not in (1, 2)
+            or set(obj) != ({'schema', 'version', 'config', 'files', 'layout'} if obj['schema'] == 2
+                            else {'schema', 'version', 'config', 'files'})
             or not isinstance(obj['version'], str) or obj['version'] not in VERSION_FILES or not isinstance(obj['files'], dict)
             or set(obj['files']) != VERSION_FILES[obj['version']]
             or any(not isinstance(v, str) or not re.fullmatch('[0-9a-f]{64}', v)
                    for v in obj['files'].values())):
         raise ValueError('Invalid or unsupported ownership manifest; reconcile manually')
+    if (obj['version'] == VERSION) != (obj['schema'] == 2):
+        raise ValueError('Manifest schema does not match release')
+    recorded_layout = obj.get('layout', PHYSICAL_LAYOUT)
+    if recorded_layout != layout(root):
+        raise ValueError('Managed directory layout changed; restore original layout before proceeding')
     config = obj['config']
     if not isinstance(config, dict) or set(config) != {'server', 'turns', 'tools'}:
         raise ValueError('Invalid manifest config')
@@ -120,8 +160,8 @@ def render(config):
     return result
 
 
-def manifest(config, desired):
-    return (json.dumps({'schema': 1, 'version': VERSION, 'config': config,
+def manifest(root, config, desired):
+    return (json.dumps({'schema': 2, 'version': VERSION, 'config': config, 'layout': layout(root),
                         'files': {p: digest(v) for p, v in desired.items()}},
                        indent=2, sort_keys=True) + '\n').encode()
 
@@ -132,7 +172,7 @@ def conflicts(root):
         # A custom built-in Explore definition alone may be intentional.
         if rel != LEGACY[0] and read(root, rel) is not None:
             raise ValueError(f'Legacy Explore configuration present: {rel}; reconcile manually')
-    agents = root / '.claude/agents'
+    agents = resolve_path(root, '.claude/agents', directory=True)
     if agents.is_dir():
         for folder, dirs, files in os.walk(agents, followlinks=False):
             for dirname in dirs:
@@ -142,7 +182,7 @@ def conflicts(root):
                 candidate = Path(folder) / file
                 if candidate.suffix.lower() != '.md':
                     continue
-                rel = candidate.relative_to(root).as_posix()
+                rel = (Path('.claude/agents') / candidate.relative_to(agents)).as_posix()
                 if rel == next(iter(FILES)):
                     continue
                 text = read(root, rel).decode('utf-8-sig')
@@ -178,7 +218,7 @@ def plan(root, action, config, raw, owned):
         raise ValueError('Unowned destination file exists; refusing adoption or overwrite')
     conflicts(root)
     desired = render(config)
-    return [(p, before[p], desired[p]) for p in FILES] + [(STATE, raw, manifest(config, desired))]
+    return [(p, before[p], desired[p]) for p in FILES] + [(STATE, raw, manifest(root, config, desired))]
 
 
 def put(root, rel, data, mode=None):
@@ -187,7 +227,8 @@ def put(root, rel, data, mode=None):
         path.unlink(missing_ok=True)
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    safe(root, rel)
+    if safe(root, rel) != path:
+        raise ValueError(f'Directory layout changed: {rel}')
     fd, temp = tempfile.mkstemp(prefix='.investigator-', dir=path.parent)
     try:
         with os.fdopen(fd, 'wb') as stream:
@@ -196,12 +237,19 @@ def put(root, rel, data, mode=None):
             os.fsync(stream.fileno())
         if mode is not None:
             os.chmod(temp, mode)
+        if safe(root, rel) != path:
+            raise ValueError(f'Directory layout changed: {rel}')
         os.replace(temp, path)
     finally:
         Path(temp).unlink(missing_ok=True)
 
 
-def apply(root, changes):
+def apply(root, changes, expected_layout=None):
+    expected_layout = layout(root) if expected_layout is None else expected_layout
+    def check_layout():
+        if layout(root) != expected_layout:
+            raise ValueError('Managed directory layout changed during installation')
+    check_layout()
     pending = [(p, a, b) for p, a, b in changes if a != b]
     modes = {}
     for p, old, _ in pending:
@@ -210,10 +258,11 @@ def apply(root, changes):
         modes[p] = stat.S_IMODE(safe(root, p).stat().st_mode) if old is not None else None
     applied = []
     # Track initially absent directories, only remove if empty after rollback.
-    absent = {parent for p, _, _ in pending for parent in (root / p).parents
+    absent = {parent for p, _, _ in pending for parent in safe(root, p).parents
               if parent != root and root in parent.parents and not parent.exists()}
     try:
         for p, old, new in pending:
+            check_layout()
             if read(root, p) != old:
                 raise ValueError(f'Concurrent change: {p}')
             put(root, p, new, modes[p])
@@ -222,6 +271,7 @@ def apply(root, changes):
         failures = []
         for p, old, new in reversed(applied):
             try:
+                check_layout()
                 if read(root, p) != new:
                     raise ValueError('Changed after installer write')
                 put(root, p, old, modes[p])
@@ -229,8 +279,9 @@ def apply(root, changes):
                 failures.append(f'{p}: {rollback}')
         for directory in sorted(absent, key=lambda p: len(p.parts), reverse=True):
             try:
+                check_layout()
                 directory.rmdir()
-            except OSError:
+            except (OSError, ValueError):
                 pass
         if failures:
             raise ValueError(f'{exc}; rollback incomplete: {failures}') from exc
@@ -257,6 +308,7 @@ def main(argv=None):
         root = args.target.resolve(strict=True)
         if not root.is_dir() or root in (Path.home().resolve(), Path(root.anchor)):
             raise ValueError('Target must be an existing harness directory, not home or filesystem root')
+        current_layout = layout(root)
         raw, owned = state(root)
         config = dict(owned['config']) if owned else {'server': 'codebase-memory-mcp', 'turns': 30, 'tools': list(MCP)}
         if args.action == 'uninstall' and any((args.mcp_server is not None, args.max_turns is not None, args.native_only, args.mcp_tools is not None)):
@@ -277,13 +329,16 @@ def main(argv=None):
         for p, old, new in changes:
             print(f'{"OK" if old == new else "REMOVE" if new is None else "CREATE" if old is None else "UPDATE"}: {p}')
         print(f'Target: {root}')
+        for logical, physical in current_layout.items():
+            if logical != physical:
+                print(f'ALIAS: {logical} -> {physical} (shared with other consumers)')
         if args.action == 'check':
             print('Static file check only; runtime behaviour is not verified.')
             return int(any(a != b for _, a, b in changes))
         if args.dry_run:
             print('Dry run: no files changed.')
             return 0
-        count = apply(root, changes)
+        count = apply(root, changes, current_layout)
         print(f'{args.action}: {count} file(s) changed. Settings and global files untouched. Restart harness session.')
         return 0
     except KeyboardInterrupt:

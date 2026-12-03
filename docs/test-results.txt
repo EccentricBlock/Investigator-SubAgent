@@ -45,10 +45,18 @@ test_old_uninstall_without_upgrade (test_kb.UpgradeTests.test_old_uninstall_with
 test_upgrade_real_v1_manifest_and_retains_config (test_kb.UpgradeTests.test_upgrade_real_v1_manifest_and_retains_config) ... ok
 test_upgrade_refuses_changed_old_file (test_kb.UpgradeTests.test_upgrade_refuses_changed_old_file) ... ok
 test_upgrade_refuses_unowned_new_skill (test_kb.UpgradeTests.test_upgrade_refuses_unowned_new_skill) ... ok
+test_absolute_alias_and_mixed_layout (test_shared_layout.SharedLayoutTests.test_absolute_alias_and_mixed_layout) ... ok
+test_alias_parent_must_be_physical (test_shared_layout.SharedLayoutTests.test_alias_parent_must_be_physical) ... ok
+test_bad_aliases_rejected (test_shared_layout.SharedLayoutTests.test_bad_aliases_rejected) ... ok
+test_exact_user_layout_full_lifecycle (test_shared_layout.SharedLayoutTests.test_exact_user_layout_full_lifecycle) ... ok
+test_layout_drift_rejected_even_with_identical_bytes (test_shared_layout.SharedLayoutTests.test_layout_drift_rejected_even_with_identical_bytes) ... ok
+test_nested_directory_file_and_hardlink_still_refused (test_shared_layout.SharedLayoutTests.test_nested_directory_file_and_hardlink_still_refused) ... ok
+test_preflight_rejects_layout_change (test_shared_layout.SharedLayoutTests.test_preflight_rejects_layout_change) ... ok
+test_rollback_preserves_aliases_and_shared_content (test_shared_layout.SharedLayoutTests.test_rollback_preserves_aliases_and_shared_content) ... ok
+test_shared_collision_and_unowned_destination (test_shared_layout.SharedLayoutTests.test_shared_collision_and_unowned_destination) ... ok
+test_upgrade_previous_schema_physical_only (test_shared_layout.SharedLayoutTests.test_upgrade_previous_schema_physical_only) ... ok
 
 ----------------------------------------------------------------------
-Ran 47 tests in 3.280s
+Ran 57 tests in 3.691s
 
 OK
-
-Additional release checks: YAML parse of installer and both native-only/default rendered agent and manual skill configurations passed. Exact model, effort and tool list verified statically. No live Claude Code or MCP tests executed. Mermaid diagram syntax reviewed, not visually rendered.

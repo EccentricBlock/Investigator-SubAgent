@@ -1,4 +1,4 @@
-# Investigator Installer v1.1.1
+# Investigator Installer v1.1.2
 
 Project-local Claude Code sub-agent for substantive code, configuration and document investigation, including large Markdown knowledge bases and other local text. Routes research to Claude Haiku 5.5 High, uses an exact read-query tool allowlist, and returns source-backed findings to the requesting agent. Built-in Explore is left intact. No global agent or settings changes, external dependencies, MCP installation, or automatic permission approvals.
 
@@ -83,7 +83,28 @@ harness/.claude/
   investigator-install.json
 ```
 
-The last file records configuration and content hashes for safe reconfiguration/uninstall. Keep it alongside the managed files (commit all six together if sharing). No existing CLAUDE.md, AGENTS.md, agent, MCP registration, environment or settings file is modified. New files have owner-only permissions on POSIX; adjust deliberately for shared accounts. The built-in Explore agent remains registered, but the rule directs substantive investigation to Investigator instead. An unchanged v1.0.0 or v1.1.0 installation can be upgraded in place with `install --dry-run` then `install`; the recorded server, tools and turn limit are preserved. New managed destinations must not already exist outside installer ownership. The unused v0.1.0 release is not migrated; legacy delegation conflicts must be reconciled manually.
+The last file records configuration and content hashes for safe reconfiguration/uninstall. Keep it alongside the managed files (commit all six together if sharing). No existing CLAUDE.md, AGENTS.md, agent, MCP registration, environment or settings file is modified. New files have owner-only permissions on POSIX; adjust deliberately for shared accounts. The built-in Explore agent remains registered, but the rule directs substantive investigation to Investigator instead. An unchanged v1.0.0, v1.1.0 or v1.1.1 physical-directory installation can be upgraded in place with `install --dry-run` then `install`; the recorded server, tools and turn limit are preserved. New managed destinations must not already exist outside installer ownership. The unused v0.1.0 release is not migrated; legacy delegation conflicts must be reconciled manually.
+
+### Shared provider-neutral harness directories
+
+The installer supports physical directories and the following two existing, conventional directory aliases, independently or together:
+
+```text
+harness/
+  .agents/
+    agents/
+    skills/
+  .claude/
+    agents -> ../.agents/agents
+    skills -> ../.agents/skills
+    rules/                         # created if absent
+    investigator/
+    investigator-install.json
+```
+
+The relative link must match the mapping shown, or use the exact absolute path to the corresponding physical directory under the canonical harness root. Both target directories and `.agents` must already be physical directories. The installer preserves the links and writes the agent and manual skills at their physical targets. It prints the alias mapping in the preview. The delegation rule, planner and manifest remain under `.claude`. Other providers consuming `.agents` may see the installed shared agent and skills; this does not configure their runtimes or guarantee compatibility. No existing links are created, removed or converted.
+
+Other symlink destinations (including other in-harness directories), broken links, chains, linked parent directories, linked managed files and hard-linked managed files remain rejected. The manifest schema 2 records the resolved directory mapping; layout changes are refused until reconciled. Older schema 1 installations are supported only in their original physical layout. This is protection against accidental redirection, not a security boundary against malicious concurrent filesystem changes; use an idle trusted harness. Uninstall removes only owned files, leaving links and directories intact. The corpus planner's independent no-symlink policy is unchanged.
 
 ## Use
 
@@ -204,7 +225,7 @@ The MCP tool's implementation and background services are trusted dependencies: 
 
 ## Lifecycle
 
-`install --dry-run` previews changes; `install` is idempotent and allows reconfiguration only if managed files are unchanged or missing. `check` validates desired bytes and ownership; 0 = matches, 1 = pending/missing, 2 = conflict/invalid configuration. `uninstall --dry-run` then `uninstall` removes only unchanged managed files and manifest; intentionally leaves directories and any permission approvals. No manifest means no adoption of existing files. Manifest is local bookkeeping, not a signed security boundary. This release accepts v1.0.0, v1.1.0 and v1.1.1 manifests with their exact known file sets; unknown versions are rejected. `check` reports a pending upgrade without writing. Uninstall only considers files owned by the installed release; unowned newer destinations are preserved. Current-release manifests must also match the rendered release hashes; older manifests are trusted local bookkeeping. Run in an idle, trusted workspace, not concurrently with other installers or config edits. Writes use atomic replacement per file, preflight and best-effort rollback on handled failure; multi-file changes are not crash-atomic. After a crash or drift, inspect and reconcile manually before retrying. No blanket force flag.
+`install --dry-run` previews changes; `install` is idempotent and allows reconfiguration only if managed files are unchanged or missing. `check` validates desired bytes and ownership; 0 = matches, 1 = pending/missing, 2 = conflict/invalid configuration. `uninstall --dry-run` then `uninstall` removes only unchanged managed files and manifest; intentionally leaves directories and any permission approvals. No manifest means no adoption of existing files. Manifest is local bookkeeping, not a signed security boundary. This release accepts v1.0.0, v1.1.0 and v1.1.1 schema 1 manifests with their exact known file sets and physical layout, and v1.1.2 schema 2 manifests with the recorded layout; unknown versions are rejected. `check` reports a pending upgrade without writing. Uninstall only considers files owned by the installed release; unowned newer destinations are preserved. Current-release manifests must also match the rendered release hashes; older manifests are trusted local bookkeeping. Run in an idle, trusted workspace, not concurrently with other installers or config edits. Writes use atomic replacement per file, preflight and best-effort rollback on handled failure; multi-file changes are not crash-atomic. After a crash or drift, inspect and reconcile manually before retrying. No blanket force flag.
 
 ## Evidence contract
 
